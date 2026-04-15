@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>3D Beyblade Arena - Level 11</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: black; }
+        #btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            padding: 10px 20px;
+            background: cyan;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            z-index: 10;
+        }
+        #hp {
+            position: absolute;
+            top: 60px;
+            left: 20px;
+            color: white;
+            z-index: 10;
+        }
+    </style>
+</head>
+
+<body>
+
+<button id="btn" onclick="attack()">⚔️ ATTACK</button>
+<div id="hp">HP1: 100 | HP2: 100</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<script>
+let scene = new THREE.Scene();
+let camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+let renderer = new THREE.WebGLRenderer();
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+// Arena
+let arenaRadius = 4.5;
+let arenaGeo = new THREE.CylinderGeometry(5, 5, 1, 32);
+let arenaMat = new THREE.MeshBasicMaterial({ color: 0x222222, wireframe: true });
+let arena = new THREE.Mesh(arenaGeo, arenaMat);
+scene.add(arena);
+
+// Beyblade geometry
+let geo = new THREE.CylinderGeometry(0.5, 0.5, 0.3, 32);
+
+// Bey1
+let bey1 = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xff0000 }));
+bey1.position.set(-2, 0, 0);
+scene.add(bey1);
+
+// Bey2
+let bey2 = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x0000ff }));
+bey2.position.set(2, 0, 0);
+scene.add(bey2);
+
+camera.position.z = 8;
+
+// Physics variables
+let v1 = new THREE.Vector3(0.05, 0, 0.02);
+let v2 = new THREE.Vector3(-0.05, 0, -0.02);
+
+let hp1 = 100;
+let hp2 = 100;
+
+function attack() {
+    if (hp1 <= 0 || hp2 <= 0) return;
+
+    let dmg1 = Math.random() * 15;
+    let dmg2 = Math.random() * 15;
+
+    hp1 -= dmg2;
+    hp2 -= dmg1;
+
+    document.getElementById("hp").innerText =
+        "HP1: " + Math.floor(hp1) + " | HP2: " + Math.floor(hp2);
+
+    // Knockback boost on attack
+    v1.multiplyScalar(1.2);
+    v2.multiplyScalar(1.2);
+
+    if (hp1 <= 0) alert("💀 You Lost!");
+    if (hp2 <= 0) alert("🏆 You Win!");
+}
+
+// Collision detection
+function checkCollision() {
+    let dist = bey1.position.distanceTo(bey2.position);
+
+    if (dist < 1) {
+        // Swap velocity (bounce effect)
+        let temp = v1.clone();
+        v1.copy(v2);
+        v2.copy(temp);
+
+        // Knockback push
+        let push = bey1.position.clone().sub(bey2.position).normalize();
+        v1.add(push.multiplyScalar(0.05));
+        v2.add(push.multiplyScalar(-0.05));
+    }
+}
+
+// Boundary check
+function keepInside(bey, velocity) {
+    let dist = Math.sqrt(bey.position.x**2 + bey.position.z**2);
+
+    if (dist > arenaRadius) {
+        velocity.multiplyScalar(-1); // bounce back
+    }
+}
+
+function animate() {
+    requestAnimationFrame(animate);
+
+    // Spin
+    bey1.rotation.y += 0.3;
+    bey2.rotation.y += 0.3;
+
+    // Move
+    bey1.position.add(v1);
+    bey2.position.add(v2);
+
+    // Physics
+    checkCollision();
+    keepInside(bey1, v1);
+    keepInside(bey2, v2);
+
+    renderer.render(scene, camera);
+}
+
+animate();
+</script>
+
+</body>
+</html>
